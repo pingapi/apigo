@@ -234,7 +234,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         SELECT
             count(1)
         FROM
-            base_api_info where api_path =#{apiPath} and api_method =#{method} and api_id !=#{apiId}
+            base_api_info where api_path =#{apiPath} and api_method =#{method}
+        <if test="apiId != null">
+            and api_id != #{apiId}
+        </if>
     </select>
 
     <insert id="insertApiInfo" useGeneratedKeys="true" keyProperty="apiId" parameterType="cn.crabc.core.app.entity.BaseApiInfo">

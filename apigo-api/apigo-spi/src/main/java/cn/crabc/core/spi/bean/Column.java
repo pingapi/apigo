@@ -31,6 +31,57 @@ public class Column implements Serializable {
     private String columnDefault;
 
     private String typeIcon;
+
+    /** JDBC 类型码，供 CRUD 模板区分大字段、二进制、日期时间。 */
+    private Integer jdbcType;
+    /** 列是否允许为空。 */
+    private Boolean nullable;
+    /** 是否自增列，驱动不支持时按 false 处理。 */
+    private Boolean autoIncrement;
+    /** 是否生成列，生成列不能写入。 */
+    private Boolean generated;
+    /** 复合主键中的序号，从 1 开始；非主键为空。 */
+    private Integer primaryKeySeq;
+
+    public Integer getJdbcType() {
+        return jdbcType;
+    }
+
+    public void setJdbcType(Integer jdbcType) {
+        this.jdbcType = jdbcType;
+    }
+
+    public Boolean getNullable() {
+        return nullable;
+    }
+
+    public void setNullable(Boolean nullable) {
+        this.nullable = nullable;
+    }
+
+    public Boolean getAutoIncrement() {
+        return autoIncrement;
+    }
+
+    public void setAutoIncrement(Boolean autoIncrement) {
+        this.autoIncrement = autoIncrement;
+    }
+
+    public Boolean getGenerated() {
+        return generated;
+    }
+
+    public void setGenerated(Boolean generated) {
+        this.generated = generated;
+    }
+
+    public Integer getPrimaryKeySeq() {
+        return primaryKeySeq;
+    }
+
+    public void setPrimaryKeySeq(Integer primaryKeySeq) {
+        this.primaryKeySeq = primaryKeySeq;
+    }
     public String getDatasourceId() {
         return datasourceId;
     }

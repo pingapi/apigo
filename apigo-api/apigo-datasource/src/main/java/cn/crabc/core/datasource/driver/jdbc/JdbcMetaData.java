@@ -11,7 +11,9 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class JdbcMetaData implements MetaDataMapper {
 
@@ -87,10 +89,36 @@ public class JdbcMetaData implements MetaDataMapper {
     @Override
     public List<Column> getColumns(String dataSourceId, String catalog, String schema, String table) {
         List<Column> columns = new ArrayList<>();
-        try (Connection connection = JdbcDataSourceRouter.getDataSource(dataSourceId).getConnection();
-             ResultSet resultSet = connection.getMetaData().getColumns(catalog, schema, table, null)) {
-            while (resultSet.next()) {
-                columns.add(buildColumn(resultSet, schema, table));
+        try (Connection connection = JdbcDataSourceRouter.getDataSource(dataSourceId).getConnection()) {
+            try (ResultSet resultSet = connection.getMetaData().getColumns(catalog, schema, table, null)) {
+                while (resultSet.next()) {
+                    columns.add(buildColumn(resultSet, schema, table));
+                }
+            }
+            // 必须在字段结果集关闭后再查主键，SQL Server 等驱动不允许同一连接并发结果集
+            if (!columns.isEmpty()) {
+                String keyCatalog = catalog != null ? catalog : columns.get(0).getCatalog();
+                String keySchema = schema != null ? schema : columns.get(0).getSchema();
+                Map<String, Integer> primaryKeys = new HashMap<>();
+                try (ResultSet keys = connection.getMetaData().getPrimaryKeys(keyCatalog, keySchema, table)) {
+                    while (keys.next()) {
+                        primaryKeys.put(keys.getString("COLUMN_NAME"), keys.getInt("KEY_SEQ"));
+                    }
+                } catch (SQLException ignored) {
+                    // 部分驱动或只读账号不允许查询主键，按无主键处理
+                }
+                if (primaryKeys.isEmpty() && catalog != null) {
+                    try (ResultSet keys = connection.getMetaData().getPrimaryKeys(null, null, table)) {
+                        while (keys.next()) {
+                            primaryKeys.put(keys.getString("COLUMN_NAME"), keys.getInt("KEY_SEQ"));
+                        }
+                    } catch (SQLException ignored) {
+                        // 部分驱动不接受空 catalog，保持无主键结果
+                    }
+                }
+                for (Column column : columns) {
+                    column.setPrimaryKeySeq(primaryKeys.get(column.getColumnName()));
+                }
             }
             return columns;
         } catch (Exception e) {
@@ -152,6 +180,11 @@ public class JdbcMetaData implements MetaDataMapper {
         column.setCatalog(rs.getString("TABLE_CAT"));
         column.setSchema(schema);
         column.setTableName(table);
+        column.setJdbcType(readInt(rs, "DATA_TYPE"));
+        Integer nullable = readInt(rs, "NULLABLE");
+        column.setNullable(nullable != null && nullable != java.sql.DatabaseMetaData.columnNoNulls);
+        column.setAutoIncrement("YES".equalsIgnoreCase(readString(rs, "IS_AUTOINCREMENT")));
+        column.setGenerated("YES".equalsIgnoreCase(readString(rs, "IS_GENERATEDCOLUMN")));
         
         String columnType = column.getColumnType() == null ? "" : column.getColumnType().toUpperCase();
         if (columnType.contains("DATE") || columnType.contains("TIME")) {
@@ -164,5 +197,23 @@ public class JdbcMetaData implements MetaDataMapper {
         }
         
         return column;
+    }
+
+    /** 非标准补充列在部分驱动上不存在，读不到时按未知处理。 */
+    private Integer readInt(ResultSet rs, String column) {
+        try {
+            int value = rs.getInt(column);
+            return rs.wasNull() ? null : value;
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    private String readString(ResultSet rs, String column) {
+        try {
+            return rs.getString(column);
+        } catch (SQLException e) {
+            return null;
+        }
     }
 }

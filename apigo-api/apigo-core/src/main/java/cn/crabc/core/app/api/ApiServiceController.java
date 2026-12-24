@@ -16,7 +16,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Arrays;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -131,37 +133,121 @@ public class ApiServiceController {
             String paramName = param.getParamName();
             String paramType = param.getParamType();
             Object value = paramMap.get(paramName);
+            boolean required = "Y".equals(param.getRequired());
 
-            // 1. 必填参数校验
-            if ("Y".equals(param.getRequired()) && !paramMap.containsKey(paramName)) {
+            // 1. 必填参数校验：空字符串、空集合和空对象都不能算已传值
+            boolean empty = value == null || "".equals(value)
+                    || (value instanceof Collection<?> c && c.isEmpty())
+                    || (value instanceof Map<?, ?> m && m.isEmpty());
+            if (required && (!paramMap.containsKey(paramName) || empty)) {
                 return false;
             }
 
             // 2. 参数类型验证和转换
-            if (value != null && !"".equals(value)) {
-                // Array类型参数处理
-                if ("Array".equalsIgnoreCase(paramType)) {
-                    String[] values = value.toString().split(",");
-                    // 数组元素数量限制，防止超大数组
-                    if (values.length > 1000) {
-                        return false;
+            if (!empty) {
+                // Array类型参数处理；NumberArray 用于数值主键数组，按数值绑定以适配严格类型数据库
+                if ("Array".equalsIgnoreCase(paramType) || "NumberArray".equalsIgnoreCase(paramType)) {
+                    boolean numeric = "NumberArray".equalsIgnoreCase(paramType);
+                    List<Object> parsed = new ArrayList<>();
+                    if (value instanceof Collection<?> collection) {
+                        if (collection.size() > 1000) {
+                            return false;
+                        }
+                        for (Object element : collection) {
+                            Object number = numeric ? parseNumber(element) : element;
+                            if (numeric && number == null) {
+                                return false;
+                            }
+                            parsed.add(element == null ? null : number);
+                        }
                     }
-                    paramMap.put(paramName, Arrays.asList(values));
+                    else {
+                        String[] values = value.toString().split(",");
+                        // 数组元素数量限制，防止超大数组
+                        if (values.length > 1000) {
+                            return false;
+                        }
+                        for (String element : values) {
+                            Object number = numeric ? parseNumber(element) : element;
+                            if (numeric && number == null) {
+                                return false;
+                            }
+                            parsed.add(element == null ? null : number);
+                        }
+                    }
+                    paramMap.put(paramName, parsed);
                 }
-                // Number类型验证
-                else if ("Number".equalsIgnoreCase(paramType) || "Integer".equalsIgnoreCase(paramType)) {
-                    try {
-                        Integer.parseInt(value.toString());
-                    } catch (NumberFormatException e) {
-                        return false;
+                // 整数/数值类型：GET 查询参数是字符串，按类型转换后写回，避免严格类型数据库绑定失败
+                else if ("Int".equalsIgnoreCase(paramType) || "Number".equalsIgnoreCase(paramType)
+                        || "Integer".equalsIgnoreCase(paramType)) {
+                    if (!(value instanceof Number)) {
+                        try {
+                            paramMap.put(paramName, Long.parseLong(value.toString().trim()));
+                        } catch (NumberFormatException e) {
+                            return false;
+                        }
                     }
                 }
-            } else if ("Y".equals(param.getRequired())) {
-                // 必填参数值为空
-                return false;
+                else if ("Float".equalsIgnoreCase(paramType) || "Double".equalsIgnoreCase(paramType)) {
+                    if (!(value instanceof Number)) {
+                        try {
+                            paramMap.put(paramName, new BigDecimal(value.toString().trim()));
+                        } catch (NumberFormatException e) {
+                            return false;
+                        }
+                    }
+                }
+                else if ("Date".equalsIgnoreCase(paramType)) {
+                    if (!(value instanceof java.util.Date)) {
+                        Object parsed = parseDateValue(value.toString());
+                        if (parsed == null) {
+                            return false;
+                        }
+                        paramMap.put(paramName, parsed);
+                    }
+                }
             }
         }
         return true;
+    }
+
+    private Object parseNumber(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        String text = raw.toString().trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            try {
+                return new BigDecimal(text);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+    }
+
+    /** 日期时间参数转成 JDBC 类型，避免 PostgreSQL 等数据库把字符串和时间戳列比较时类型不匹配。 */
+    private Object parseDateValue(String raw) {
+        String text = raw == null ? "" : raw.trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        try {
+            if (!text.contains("-") && text.contains(":")) {
+                return java.sql.Time.valueOf(text.length() == 5 ? text + ":00" : text);
+            }
+            String normalized = text.replace('T', ' ');
+            if (normalized.endsWith("Z")) {
+                normalized = normalized.substring(0, normalized.length() - 1);
+            }
+            return java.sql.Timestamp.valueOf(normalized.contains(":") ? normalized : normalized + " 00:00:00");
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /**

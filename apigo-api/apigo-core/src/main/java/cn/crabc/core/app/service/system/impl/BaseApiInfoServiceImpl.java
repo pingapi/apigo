@@ -10,6 +10,7 @@ import cn.crabc.core.app.entity.vo.ApiRateLimitVO;
 import cn.crabc.core.app.entity.vo.BaseApiInfoVO;
 import cn.crabc.core.app.enums.ApiStateEnum;
 import cn.crabc.core.app.mapper.BaseApiInfoMapper;
+import cn.crabc.core.app.mapper.BaseApiCrudRecordMapper;
 import cn.crabc.core.app.mapper.BaseApiParamMapper;
 import cn.crabc.core.app.mapper.BaseAppApiMapper;
 import cn.crabc.core.app.mapper.BaseAppMapper;
@@ -54,6 +55,8 @@ public class BaseApiInfoServiceImpl implements IBaseApiInfoService {
 
     @Autowired
     private BaseApiInfoMapper apiInfoMapper;
+    @Autowired
+    private BaseApiCrudRecordMapper crudRecordMapper;
     @Autowired
     private BaseAppMapper baseAppMapper;
     @Autowired
@@ -261,6 +264,7 @@ public class BaseApiInfoServiceImpl implements IBaseApiInfoService {
         api.setTableName(sql.getTableName());
         api.setDatasourceType(sql.getDatasourceType());
         api.setSqlScript(sql.getSqlScript());
+        api.setPageSetup(sql.getPageSetup());
         fillTransactionDefault(api);
         fillScriptTimeoutDefault(api);
         api.setCreateTime(date);
@@ -339,6 +343,10 @@ public class BaseApiInfoServiceImpl implements IBaseApiInfoService {
         BaseApiInfo previousApi = getApiForCacheInvalidation(apiId);
         // 管理员传 null 表示不限归属，普通用户由 SQL 再兜一层 create_by
         Integer result = apiInfoMapper.deleteApiInfo(apiId, ownerGuard.ownerScope());
+        if (result != null && result > 0) {
+            // 同事务清掉快捷生成记录，避免孤儿记录占住唯一键
+            crudRecordMapper.deleteByApiId(apiId);
+        }
         invalidateApiCache(previousApi);
         return result;
     }
@@ -443,6 +451,7 @@ public class BaseApiInfoServiceImpl implements IBaseApiInfoService {
         baseApiInfo.setApiStatus(ApiStateEnum.DESTROY.getName());
         baseApiInfo.setApiId(apiId);
         apiInfoMapper.updateApiState(baseApiInfo);
+        crudRecordMapper.deleteByApiId(apiId);
         invalidateApiCache(previousApi);
         return 1;
     }
