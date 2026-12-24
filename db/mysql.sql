@@ -187,6 +187,20 @@ CREATE TABLE `base_api_param` (
                                   KEY `idx_api_id_model` (`api_id`, `param_model`)
 ) ENGINE=InnoDB AUTO_INCREMENT=100 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='API接口参数';
 
+CREATE TABLE `base_api_crud_record` (
+    `record_id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+    `datasource_id` int NOT NULL COMMENT '数据源ID',
+    `schema_name` varchar(128) NOT NULL COMMENT 'Schema/Catalog名称',
+    `table_name` varchar(128) NOT NULL COMMENT '表名',
+    `module_code` varchar(32) NOT NULL COMMENT 'CRUD模块编码',
+    `api_id` bigint NOT NULL COMMENT '生成的接口ID',
+    `create_by` varchar(64) DEFAULT NULL COMMENT '创建人',
+    `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+    PRIMARY KEY (`record_id`),
+    UNIQUE KEY `uk_crud_table_module` (`datasource_id`,`schema_name`,`table_name`,`module_code`),
+    KEY `idx_crud_api_id` (`api_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='CRUD快捷生成记录';
+
 -- 初始化数据
 INSERT INTO base_sys_user
 (user_id, user_name, nick_name, user_type, password, `role`, email, phone, sex, picture, status, create_by, create_time, update_by, update_time, remark)

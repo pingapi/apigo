@@ -56,3 +56,18 @@ ALTER TABLE base_app_api ADD UNIQUE KEY uk_app_api (app_id, api_id);
 -- 如确认要放开请按需执行：UPDATE base_api_info SET auth_type='none' WHERE auth_type IS NULL OR auth_type='';
 UPDATE base_api_info SET auth_type = 'app_code' WHERE auth_type = 'code';
 UPDATE base_api_info SET auth_type = 'app_secret' WHERE auth_type = 'secret';
+
+-- CRUD 快捷创建记录
+CREATE TABLE IF NOT EXISTS base_api_crud_record (
+    record_id bigint NOT NULL AUTO_INCREMENT,
+    datasource_id int NOT NULL,
+    schema_name varchar(128) NOT NULL,
+    table_name varchar(128) NOT NULL,
+    module_code varchar(32) NOT NULL,
+    api_id bigint NOT NULL,
+    create_by varchar(64) DEFAULT NULL,
+    create_time datetime DEFAULT NULL,
+    PRIMARY KEY (record_id),
+    UNIQUE KEY uk_crud_table_module (datasource_id, schema_name, table_name, module_code),
+    KEY idx_crud_api_id (api_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='CRUD快捷生成记录';

@@ -329,6 +329,19 @@ ALTER SEQUENCE base_api_param_param_id_seq RESTART WITH 100;
 CREATE INDEX idx_api_id ON base_api_param(api_id);
 CREATE INDEX idx_api_id_model ON base_api_param(api_id, param_model);
 
+CREATE TABLE base_api_crud_record (
+    record_id BIGSERIAL PRIMARY KEY,
+    datasource_id INTEGER NOT NULL,
+    schema_name VARCHAR(128) NOT NULL,
+    table_name VARCHAR(128) NOT NULL,
+    module_code VARCHAR(32) NOT NULL,
+    api_id BIGINT NOT NULL,
+    create_by VARCHAR(64) DEFAULT NULL,
+    create_time TIMESTAMP DEFAULT NULL
+);
+CREATE UNIQUE INDEX uk_crud_table_module ON base_api_crud_record (datasource_id, schema_name, table_name, module_code);
+CREATE INDEX idx_crud_api_id ON base_api_crud_record (api_id);
+
 -- 初始化数据
 INSERT INTO base_sys_user
 (user_id, user_name, nick_name, user_type, password, role, email, phone, sex, picture, status, create_by, create_time, update_by, update_time, remark)
