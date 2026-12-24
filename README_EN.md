@@ -11,18 +11,16 @@
 </div>
 
 # Introduction
-**ApiGo** is an Multi-database plug-in data source framework, SQL2API. It deeply integrates Spring Boot and MyBatis to deliver dynamic data sources, dynamic SQL, functions and stored procedures.
-It supports MCP integration with AI office platforms such as WorkBuddy, and ChatGPT,
-and supports SQL/NoSQL data sources including MySQL, Oracle, PostgreSQL, SQL Server, TiDB, Doris and DuckDB.
-After writing SQL online with visual tooling, you can instantly generate an API and expose it as a service, with one-click online/offline switching. This reduces the SQL work for common APIs and lets developers focus on more complex business logic.
-It supports MyBatis tag syntax (e.g. `if`), data masking, data transformation, national cryptographic encryption, collaborative development, API orchestration and more. It can be integrated with microservice gateways to support third-party APIs, authentication, rate limiting, caching, alerting/monitoring and unified logging — a one-stop API data service that
-helps enterprises upgrade the value of their data assets and becomes an important driver of digital transformation.
+**ApiGo** is an enterprise data security access layer, such as sql2Api. Adopting a multi database plugin architecture design, supporting access to SQL or/NoSQL data sources such as MySQL, Oracle, PostgreSQL, Dameng, TiDB, DuckDB, StarRocks, etc.
+It can be connected to AI agents such as WorkBuddy, Qianwen Office, ChatGPT, etc. through MC P to achieve dialogue development API interfaces and generate API documents.
+Support functions such as data anonymization, data conversion, data encryption, collaborative development, interface orchestration, access control, signature authentication, log statistics, etc,
+Implement secure and controlled REST API and MCP access to quickly publish business data in the database, allowing enterprise applications and AI agents to securely access enterprise data.
 
 ![img.png](doc/home2.png)
 ## Community Edition Features
 - **Workbench**: Visually write SQL and publish it as an API endpoint. Supports executing multiple SQL statements at once and MyBatis tag syntax for dynamic SQL and dynamic tags.
 - **Data Source**: Data source list and data query, supporting a wide range of SQL/NoSQL databases.
-- **Application Credentials**: Create and manage applications using AppKey authentication and signature authentication, with online authorization for API calls.
+- **Access Credentials**: Create and manage applications using AppKey authentication and signature authentication, with online authorization for API calls.
 - **API List**: View in-development and published APIs, and manage online/offline status, rate limiting, etc.
 - **API Docs**: Generate online API documentation with online testing.
 - **Metrics**: Display statistics for API call metrics by scenario.

@@ -2,7 +2,7 @@
 <div align="center">
   <h3>✨ ApiGo-Api ✨</h3>
 
-  <p><i>Java 多数据库插件化数据源框架，SQL to API</i></p>
+  <p><i>Multi database plugin framework, enterprise data security access layer</i></p>
   <p>
     <a href="README_EN.md">English</a> | <b>简体中文</b>
   </p>
@@ -12,18 +12,16 @@
 </div>
 
 ## 介绍
-**ApiGo** 是多数据库插件化数据源框架，企业项目脚手架，sql2Api等。深度整合SpringBoot和Mybatis实现动态数据源和动态SQL、函数和存储过程。
-支持 WorkBuddy、千问办公、豆包等 AI 办公平台 MCP 接入，
-支持接入（mysql、oracle、postgresql、达梦、TiDB、DuckDB、StarRocks）等SQL或/NoSQL数据源，
-在线可视化编写SQL后即可快速生成接口对外提供服务，接口一键上下线。减少通用接口的SQL编写，让开发人员专注更复杂的业务逻辑实现。
-支持Mybatis中if等标签语法、数据脱敏、数据转换、国密加密、协同开发、接口编排等功能，可集成微服务网关支持接入第三方接口、权限认证、限流、缓存、告警监控和统一日志等一站式API数据服务,
-助力于企业数据资产价值升级，成为企业数字化转型的重要推动力。
+**ApiGo** 是企业数据安全访问层，sql2Api等。采用多数据库插件化架构设计，支持接入（mysql、oracle、postgresql、达梦、TiDB、DuckDB、StarRocks）等SQL或/NoSQL数据源。
+可通过 MC P接入WorkBuddy、千问办公、ChatGPT等AI 智能体，实现对话开发 API接口和生成 API 文档。
+支持数据脱敏、数据转换、数据加密、协同开发、接口编排、访问控制、签名认证、日志统计等功能，
+实现快速把数据库中业务数据发布安全受控 REST API和 MCP访问，让企业应用和 AI 智能体安全的访问企业数据。
 
 ![img.png](doc/home.png)
 ## 社区版功能
 - **工作台**：可视化编写SQL快速的对外发布成API接口,支持多SQL同时执行、Mybatis标签语法，实现动态SQL和动态标签
 - **数据源**：数据源列表和数据查询，支持多种SQL/NoSQL数据库添加。
-- **应用凭证**：AppKey认证、签名认证的应用创建管理以及对API调用在线授权。
+- **访问凭证**：AppKey认证、签名认证的应用创建管理以及对API调用在线授权。
 - **接口列表**：查看开发中和已发布的API接口，可进行上下线管理，限流控制等
 - **接口文档**：生成在线接口文档，支持在线测试。
 - **指标统计**：展示场景的接口调用指标统计
